@@ -110,6 +110,7 @@ public class MainActivity extends Activity {
         "Haz una declaración de amor dramática a una silla.",
         "Habla sin usar la letra 'e' durante 1 minuto.",
         "Imita a un bebé llorando y luego riendo."
+            };
         
     // ==================== BANCO: NORMAL ====================
     String[] VERDAD_NORMAL = {
@@ -225,7 +226,6 @@ public class MainActivity extends Activity {
         "Tómale una foto a tu pareja posando como modelo y ponla de fondo por hoy.",
         "Dile un piropo nuevo a tu pareja, inventado en este momento.",
         "Prométele algo bonito a tu pareja y cúmplelo esta semana."
-    };
     };
 
     // ==================== HELPERS DE UI ====================
@@ -366,7 +366,8 @@ public class MainActivity extends Activity {
     }
 
     String cargarNombres() {
-        SharedPreferences sp = getSharedPreferences("verdadreto", MODE_PRIVATE);
+        SharedPreferences sp = getSharedPreferences("verdadreto", MODE_PRIVATE); 
+    }
         return sp.getString("nombres", "Jugador 1\nJugador 2\nJugador 3\nJugador 4");
     }
 

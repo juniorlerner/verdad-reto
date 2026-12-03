@@ -372,4 +372,161 @@ public class MainActivity extends Activity {
 
     void guardarNombres(String s) {
         getSharedPreferences("verdadreto", MODE_PRIVATE).edit().putString("nombres", s).apply();
+
+    // ==================== JUEGO ====================
+    void iniciarJuego() {
+        String crudo = edtJugadores.getText().toString();
+        guardarNombres(crudo);
+        jugadores.clear();
+        for (String linea : crudo.split("\n")) {
+            String n = linea.trim();
+            if (!n.isEmpty()) jugadores.add(n);
+        }
+        if (modoPareja) {
+            while (jugadores.size() > 2) jugadores.remove(jugadores.size() - 1);
+            if (jugadores.size() < 2) { toast("Escribe los 2 nombres, uno por línea"); return; }
+        } else {
+            if (jugadores.size() < 2) { toast("Escribe al menos 2 nombres"); return; }
+            if (jugadores.size() > 8) { toast("Máximo 8 jugadores"); return; }
+        }
+        puntos.clear();
+        for (String j : jugadores) puntos.put(j, 0);
+        usados.clear();
+        ronda = 1;
+        jugadorActual = -1;
+        turnoPareja = 0;
+        mostrarJuego();
+    }
+
+    void toast(String m) {
+        android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    void mostrarJuego() {
+        raiz.removeAllViews();
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setBackground(grad(Color.rgb(34, 8, 70), Color.rgb(8, 2, 20), 0));
+        col.setPadding(dp(14), dp(12), dp(14), dp(14));
+        raiz.addView(col);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        Button btnAtras = boton("⚙", Color.rgb(60, 30, 110), Color.rgb(40, 18, 80), 16);
+        btnAtras.setOnClickListener(v -> mostrarInicio());
+        top.addView(btnAtras, new LinearLayout.LayoutParams(dp(52), dp(48)));
+        txtRonda = texto("", 17, DORADO_CLARO, true);
+        top.addView(txtRonda, new LinearLayout.LayoutParams(0, -2, 1));
+        Button btnPuntos = boton("🏆 Puntos", Color.rgb(60, 30, 110), Color.rgb(40, 18, 80), 15);
+        btnPuntos.setOnClickListener(v -> mostrarPuntos());
+        top.addView(btnPuntos, new LinearLayout.LayoutParams(dp(110), dp(48)));
+        col.addView(top);
+
+        mesa = new FrameLayout(this);
+        LinearLayout.LayoutParams lpm = new LinearLayout.LayoutParams(-1, 0, 1);
+        lpm.topMargin = dp(6);
+        col.addView(mesa, lpm);
+
+        renderer = new BotellaRenderer();
+        renderer.alTerminar = () -> runOnUiThread(this::giroTerminado);
+        glView = new GLSurfaceView(this);
+        glView.setEGLContextClientVersion(2);
+        glView.setRenderer(renderer);
+        glView.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
+        mesa.addView(glView, new FrameLayout.LayoutParams(-1, -1));
+
+        txtEstado = texto("", 19, Color.WHITE, true);
+        txtEstado.setShadowLayer(8, 0, 0, Color.BLACK);
+        col.addView(txtEstado, lp(-1, -2, 10));
+
+        btnGirar = boton("🍾 ¡GIRAR LA BOTELLA!", Color.rgb(230, 170, 30), Color.rgb(180, 110, 10), 19);
+        btnGirar.setTextColor(Color.rgb(40, 20, 0));
+        col.addView(btnGirar, lp(-1, -2, 8));
+        btnGirar.setOnClickListener(v -> girar());
+
+        LinearLayout fila = new LinearLayout(this);
+        fila.setGravity(Gravity.CENTER);
+        btnVerdad = boton("VERDAD", AZUL, Color.rgb(15, 60, 160), 19);
+        btnReto = boton("RETO", ROJO, Color.rgb(150, 20, 40), 19);
+        LinearLayout.LayoutParams lpf = new LinearLayout.LayoutParams(0, -2, 1);
+        lpf.setMargins(dp(4), 0, dp(4), 0);
+        fila.addView(btnVerdad, lpf);
+        fila.addView(btnReto, lpf);
+        col.addView(fila, lp(-1, -2, 8));
+        btnVerdad.setOnClickListener(v -> mostrarCarta(true));
+        btnReto.setOnClickListener(v -> mostrarCarta(false));
+
+        mesa.post(this::crearChips);
+        actualizarEstado();
+    }
+
+    void crearChips() {
+        for (TextView c : chips) mesa.removeView(c);
+        chips.clear();
+        int w = mesa.getWidth(), h = mesa.getHeight();
+        if (w == 0) return;
+        int cx = w / 2, cy = h / 2;
+        float rx = w * 0.40f, ry = h * 0.40f;
+        int n = jugadores.size();
+        for (int i = 0; i < n; i++) {
+            double a = Math.toRadians(anguloJugador(i));
+            TextView chip = texto(jugadores.get(i), 14, Color.WHITE, true);
+            chip.setBackground(grad(Color.rgb(70, 30, 130), Color.rgb(45, 16, 90), 20));
+            chip.setPadding(dp(12), dp(6), dp(12), dp(6));
+            chip.measure(0, 0);
+            int cw = chip.getMeasuredWidth(), ch = chip.getMeasuredHeight();
+            int x = (int) (cx + Math.cos(a) * rx - cw / 2);
+            int y = (int) (cy - Math.sin(a) * ry - ch / 2);
+            FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2);
+            p.leftMargin = Math.max(0, Math.min(w - cw, x));
+            p.topMargin = Math.max(0, Math.min(h - ch, y));
+            mesa.addView(chip, p);
+            chips.add(chip);
+        }
+    }
+
+    double anguloJugador(int i) {
+        return 90.0 - i * (360.0 / jugadores.size());
+    }
+
+    void pintarChips() {
+        for (int i = 0; i < chips.size(); i++) {
+            boolean activo = (i == jugadorActual) || (modoPareja && i == turnoPareja && jugadorActual < 0);
+            if (activo) chips.get(i).setBackground(grad(Color.rgb(255, 200, 60), Color.rgb(220, 140, 20), 20));
+            else chips.get(i).setBackground(grad(Color.rgb(70, 30, 130), Color.rgb(45, 16, 90), 20));
+            chips.get(i).setTextColor(activo ? Color.rgb(40, 20, 0) : Color.WHITE);
+        }
+    }
+
+    void actualizarEstado() {
+        txtRonda.setText("RONDA " + ronda + "  ·  " + NOMBRE_NIVEL[nivel] + (modoPareja ? "  ·  💑" : ""));
+        if (modoPareja) {
+            btnGirar.setVisibility(View.GONE);
+            jugadorActual = turnoPareja;
+            txtEstado.setText("Turno de " + jugadores.get(turnoPareja) + ": elige 👇");
+            btnVerdad.setEnabled(true);
+            btnReto.setEnabled(true);
+        } else {
+            btnGirar.setVisibility(View.VISIBLE);
+            if (jugadorActual < 0) {
+                txtEstado.setText("Toca GIRAR y la botella elige quién juega 🍾");
+                btnVerdad.setEnabled(false);
+                btnReto.setEnabled(false);
+            } else {
+                txtEstado.setText("¡Le toca a " + jugadores.get(jugadorActual) + "! Elige 👇");
+                btnVerdad.setEnabled(true);
+                btnReto.setEnabled(true);
+            }
+        }
+        btnVerdad.setAlpha(btnVerdad.isEnabled() ? 1f : 0.4f);
+        btnReto.setAlpha(btnReto.isEnabled() ? 1f : 0.4f);
+        pintarChips();
+    }
+
+    void girar() {
+        if (girando) return;
+        girando = true;
+        btnGirar.setEnabled(false);
+        jugadorActual = rnd.nextInt(jugadores.size());
+        float
                                 }

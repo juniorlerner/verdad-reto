@@ -528,5 +528,71 @@ public class MainActivity extends Activity {
         girando = true;
         btnGirar.setEnabled(false);
         jugadorActual = rnd.nextInt(jugadores.size());
+    
         float
                                 }
+
+    // ==================== BOTELLA 3D (OpenGL ES) ====================
+    static class BotellaRenderer implements GLSurfaceView.Renderer {
+        Runnable alTerminar;
+        private int programa;
+        private int hPos, hNor, hMVP, hModel, hColor, hLuz, hOjo, hEmisivo;
+        private FloatBuffer bufBotella, bufMesa, bufAnillo;
+        private int nBotella, nMesa, nAnillo;
+        private final float[] mProy = new float[16];
+        private final float[] mVista = new float[16];
+        private final float[] mModelo = new float[16];
+        private final float[] mMVP = new float[16];
+        float angulo = 0f;
+        boolean girando = false;
+        private float desde, total, durSeg = 3.6f;
+        private long tInicio, tUltimo;
+
+        BotellaRenderer() {
+            bufBotella = construirBotella();
+            bufMesa = construirDisco(2.7f, 0f);
+            bufAnillo = construirAnillo(2.42f, 2.62f, 0.012f);
+        }
+
+        void girarA(float destino) {
+            float from = ((angulo % 360f) + 360f) % 360f;
+            float delta = ((destino - from) % 360f + 360f) % 360f;
+            desde = from;
+            total = 360f * 5 + delta;
+            tInicio = System.nanoTime();
+            girando = true;
+        }
+
+        FloatBuffer aBuffer(float[] datos) {
+            ByteBuffer bb = ByteBuffer.allocateDirect(datos.length * 4);
+            bb.order(ByteOrder.nativeOrder());
+            FloatBuffer fb = bb.asFloatBuffer();
+            fb.put(datos);
+            fb.position(0);
+            return fb;
+        }
+
+        FloatBuffer construirBotella() {
+            // perfil de la botella: (x = eje, r = radio). El pico queda hacia +X.
+            float[][] perfil = {
+                {-1.30f, 0.001f}, {-1.30f, 0.30f}, {-1.22f, 0.40f}, {-0.90f, 0.44f},
+                {0.45f, 0.44f}, {0.72f, 0.42f}, {0.95f, 0.30f}, {1.08f, 0.17f},
+                {1.14f, 0.145f}, {1.36f, 0.145f}, {1.38f, 0.185f}, {1.46f, 0.185f}, {1.46f, 0.001f}
+            };
+            int seg = 28;
+            ArrayList<Float> v = new ArrayList<>();
+            for (int p = 0; p < perfil.length - 1; p++) {
+                float x0 = perfil[p][0], r0 = perfil[p][1];
+                float x1 = perfil[p + 1][0], r1 = perfil[p + 1][1];
+                float dx = x1 - x0, dr = r1 - r0;
+                float len = (float) Math.sqrt(dx * dx + dr * dr);
+                float nx = -dr / len, nr = dx / len;
+                for (int s = 0; s < seg; s++) {
+                    double a0 = 2 * Math.PI * s / seg, a1 = 2 * Math.PI * (s + 1) / seg;
+                    float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0);
+                    float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+                    // dos triangulos por cuad
+                    agregar(v, x0, r0 * c0, r0 * s0, nx, nr * c0, nr * s0);
+                    agregar(v, x1, r1 * c0, r1 * s0, nx, nr * c0, nr * s0);
+                    agregar(v, x1, r1 * c1, r1 * s1, nx, nr * c1, nr * s1);
+                    agregar(v, x0, r0 *

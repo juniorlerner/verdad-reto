@@ -595,4 +595,28 @@ public class MainActivity extends Activity {
                     agregar(v, x0, r0 * c0, r0 * s0, nx, nr * c0, nr * s0);
                     agregar(v, x1, r1 * c0, r1 * s0, nx, nr * c0, nr * s0);
                     agregar(v, x1, r1 * c1, r1 * s1, nx, nr * c1, nr * s1);
-                    agregar(v, x0, r0 *
+                    agregar(v, x0, r0 * c0, r0 * s0, nx, nr * c0, nr * s0);
+                    agregar(v, x1, r1 * c1, r1 * s1, nx, nr * c1, nr * s1);
+                    agregar(v, x0, r0 * c1, r0 * s1, nx, nr * c1, nr * s1);
+                }
+            }
+            nBotella = v.size() / 6;
+            float[] arr = new float[v.size()];
+            for (int i = 0; i < arr.length; i++) arr[i] = v.get(i);
+            return aBuffer(arr);
+        }
+
+        FloatBuffer construirDisco(float radio, float y) {
+            int seg = 48;
+            ArrayList<Float> v = new ArrayList<>();
+            for (int s = 0; s < seg; s++) {
+                double a0 = 2 * Math.PI * s / seg, a1 = 2 * Math.PI * (s + 1) / seg;
+                agregar(v, 0, y, 0, 0, 1, 0);
+                agregar(v, (float) (radio * Math.cos(a0)), y, (float) (radio * Math.sin(a0)), 0, 1, 0);
+                agregar(v, (float) (radio * Math.cos(a1)), y, (float) (radio * Math.sin(a1)), 0, 1, 0);
+            }
+            nMesa = v.size() / 6;
+            float[] arr = new float[v.size()];
+            for (int i = 0; i < arr.length; i++) arr[i] = v.get(i);
+            return aBuffer(arr);
+        }

@@ -554,6 +554,86 @@ public class MainActivity extends Activity {
     }
                                 
 
+    // ==================== CARTAS Y PUNTOS ====================
+
+    void mostrarCarta(boolean esVerdad) {
+        String nombre = jugadores.get(jugadorActual);
+        String clave, textoCarta;
+        if (modoPareja) {
+            clave = esVerdad ? "VP" : "RP";
+            textoCarta = elegir(clave, esVerdad ? VERDAD_PAREJA : RETO_PAREJA);
+        } else if (nivel == 0) {
+            clave = esVerdad ? "VS" : "RS";
+            textoCarta = elegir(clave, esVerdad ? VERDAD_SUAVE : RETO_SUAVE);
+        } else if (nivel == 1) {
+            clave = esVerdad ? "VN" : "RN";
+            textoCarta = elegir(clave, esVerdad ? VERDAD_NORMAL : RETO_NORMAL);
+        } else {
+            clave = esVerdad ? "VA" : "RA";
+            textoCarta = elegir(clave, esVerdad ? VERDAD_ATREVIDO : RETO_ATREVIDO);
+        }
+
+        capaCarta = new FrameLayout(this);
+        capaCarta.setBackgroundColor(Color.argb(190, 0, 0, 0));
+        LinearLayout tarjeta = new LinearLayout(this);
+        tarjeta.setOrientation(LinearLayout.VERTICAL);
+        tarjeta.setGravity(Gravity.CENTER);
+        tarjeta.setPadding(dp(26), dp(30), dp(26), dp(26));
+        tarjeta.setBackground(grad(esVerdad ? AZUL : ROJO, esVerdad ? Color.rgb(12, 50, 130) : Color.rgb(120, 15, 35), 26));
+        FrameLayout.LayoutParams lpT = new FrameLayout.LayoutParams(dp(320), -2);
+        lpT.gravity = Gravity.CENTER;
+        capaCarta.addView(tarjeta, lpT);
+
+        tarjeta.addView(texto(esVerdad ? "💙 VERDAD" : "❤️ RETO", 26, Color.WHITE, true));
+        tarjeta.addView(texto("para " + nombre, 16, Color.rgb(255, 230, 180), true), lp(-1, -2, 6));
+        TextView cuerpo = texto(textoCarta, 21, Color.WHITE, false);
+        cuerpo.setLineSpacing(0, 1.25f);
+        tarjeta.addView(cuerpo, lp(-1, -2, 18));
+
+        Button hizo = boton("✔ ¡Lo hizo!  +10", Color.rgb(40, 170, 80), Color.rgb(20, 120, 50), 17);
+        hizo.setOnClickListener(v -> cerrarCarta(true));
+        tarjeta.addView(hizo, lp(-1, -2, 22));
+        Button noHizo = boton("✘ No lo hizo", Color.rgb(90, 70, 130), Color.rgb(60, 45, 95), 15);
+        noHizo.setOnClickListener(v -> cerrarCarta(false));
+        tarjeta.addView(noHizo, lp(-1, -2, 10));
+
+        raiz.addView(capaCarta);
+        tarjeta.setRotationY(90);
+        tarjeta.animate().rotationY(0).setDuration(380).start();
+    }
+
+    void cerrarCarta(boolean cumplio) {
+        if (capaCarta != null) { raiz.removeView(capaCarta); capaCarta = null; }
+        if (cumplio) {
+            String nombre = jugadores.get(jugadorActual);
+            puntos.put(nombre, puntos.get(nombre) + 10);
+        }
+        ronda++;
+        if (modoPareja) {
+            turnoPareja = 1 - turnoPareja;
+            jugadorActual = turnoPareja;
+        } else {
+            jugadorActual = -1;
+        }
+        actualizarEstado();
+    }
+
+    void mostrarPuntos() {
+        ArrayList<String> lista = new ArrayList<>(jugadores);
+        lista.sort((a, b) -> puntos.get(b) - puntos.get(a));
+        String[] medallas = {"🥇 ", "🥈 ", "🥉 "};
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < lista.size(); i++) {
+            if (i > 0) sb.append("\n");
+            sb.append(i < 3 ? medallas[i] : "• ").append(lista.get(i)).append(":  ").append(puntos.get(lista.get(i))).append(" pts");
+        }
+        new AlertDialog.Builder(this)
+            .setTitle("🏆 Puntos")
+            .setMessage(sb.toString())
+            .setPositiveButton("Seguir", null)
+            .show();
+                       }
+
     // ==================== BOTELLA 3D (OpenGL ES) ====================
     static class BotellaRenderer implements GLSurfaceView.Renderer {
         Runnable alTerminar;

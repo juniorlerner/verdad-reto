@@ -227,3 +227,149 @@ public class MainActivity extends Activity {
         "Prométele algo bonito a tu pareja y cúmplelo esta semana."
     };
     };
+
+    // ==================== HELPERS DE UI ====================
+    int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
+
+    GradientDrawable grad(int a, int b, int radio) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{a, b});
+        g.setCornerRadius(dp(radio));
+        return g;
+    }
+
+    TextView texto(String t, float tam, int color, boolean negrita) {
+        TextView tv = new TextView(this);
+        tv.setText(t);
+        tv.setTextSize(tam);
+        tv.setTextColor(color);
+        if (negrita) tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setGravity(Gravity.CENTER);
+        return tv;
+    }
+
+    Button boton(String t, int a, int b, float tam) {
+        Button btn = new Button(this);
+        btn.setText(t);
+        btn.setTextSize(tam);
+        btn.setTextColor(Color.WHITE);
+        btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setAllCaps(false);
+        btn.setBackground(grad(a, b, 18));
+        btn.setPadding(dp(10), dp(10), dp(10), dp(10));
+        return btn;
+    }
+
+    LinearLayout.LayoutParams lp(int w, int h, int mt) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
+        p.topMargin = dp(mt);
+        return p;
+    }
+
+    // ==================== INICIO ====================
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        raiz = new FrameLayout(this);
+        raiz.setBackgroundColor(FONDO);
+        setContentView(raiz);
+        mostrarInicio();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (glView != null) glView.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (glView != null) glView.onResume();
+    }
+
+    void mostrarInicio() {
+        raiz.removeAllViews();
+        glView = null;
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setPadding(dp(24), dp(30), dp(24), dp(30));
+        col.setBackground(grad(Color.rgb(40, 10, 80), Color.rgb(10, 2, 24), 0));
+        scroll.addView(col);
+        raiz.addView(scroll);
+
+        TextView titulo = texto("VERDAD O RETO", 38, DORADO_CLARO, true);
+        titulo.setShadowLayer(12, 0, 0, DORADO);
+        col.addView(titulo);
+        col.addView(texto("🍾 El juego de la botella 3D 🍾", 15, Color.rgb(200, 180, 255), false), lp(-1, -2, 4));
+
+        col.addView(texto("¿QUIÉNES JUEGAN?", 14, DORADO_CLARO, true), lp(-1, -2, 26));
+        LinearLayout filaModo = new LinearLayout(this);
+        filaModo.setGravity(Gravity.CENTER);
+        btnModoGrupo = boton("👥 Grupo", MORADO, Color.rgb(50, 16, 100), 16);
+        btnModoPareja = boton("💑 2 Jugadores", MORADO, Color.rgb(50, 16, 100), 16);
+        LinearLayout.LayoutParams lpm = new LinearLayout.LayoutParams(0, -2, 1);
+        lpm.setMargins(dp(4), 0, dp(4), 0);
+        filaModo.addView(btnModoGrupo, lpm);
+        filaModo.addView(btnModoPareja, lpm);
+        col.addView(filaModo, lp(-1, -2, 8));
+        btnModoGrupo.setOnClickListener(v -> { modoPareja = false; pintarModoYNivel(); });
+        btnModoPareja.setOnClickListener(v -> { modoPareja = true; pintarModoYNivel(); });
+
+        col.addView(texto("Nombres, uno por línea:", 13, Color.rgb(190, 180, 220), false), lp(-1, -2, 16));
+        edtJugadores = new EditText(this);
+        edtJugadores.setText(cargarNombres());
+        edtJugadores.setTextSize(17);
+        edtJugadores.setTextColor(Color.WHITE);
+        edtJugadores.setHintTextColor(Color.rgb(140, 130, 170));
+        edtJugadores.setGravity(Gravity.TOP | Gravity.LEFT);
+        edtJugadores.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        edtJugadores.setMinLines(4);
+        edtJugadores.setBackground(grad(Color.rgb(30, 16, 60), Color.rgb(22, 10, 46), 14));
+        edtJugadores.setPadding(dp(14), dp(12), dp(14), dp(12));
+        col.addView(edtJugadores, lp(-1, -2, 6));
+
+        col.addView(texto("NIVEL", 14, DORADO_CLARO, true), lp(-1, -2, 22));
+        LinearLayout filaNivel = new LinearLayout(this);
+        filaNivel.setGravity(Gravity.CENTER);
+        String[] em = {"🌿 Suave", "🔥 Normal", "😈 Atrevido"};
+        for (int i = 0; i < 3; i++) {
+            final int idx = i;
+            btnNivel[i] = boton(em[i], MORADO, Color.rgb(50, 16, 100), 15);
+            LinearLayout.LayoutParams lpn = new LinearLayout.LayoutParams(0, -2, 1);
+            lpn.setMargins(dp(3), 0, dp(3), 0);
+            filaNivel.addView(btnNivel[i], lpn);
+            btnNivel[i].setOnClickListener(v -> { nivel = idx; pintarModoYNivel(); });
+        }
+        col.addView(filaNivel, lp(-1, -2, 8));
+
+        Button jugar = boton("¡A JUGAR! 🎉", Color.rgb(230, 170, 30), Color.rgb(180, 110, 10), 21);
+        jugar.setTextColor(Color.rgb(40, 20, 0));
+        col.addView(jugar, lp(-1, -2, 30));
+        jugar.setOnClickListener(v -> iniciarJuego());
+
+        col.addView(texto("La botella gira en 3D y elige quién juega.\nSi cumple, suma 10 puntos. 🏆", 13, Color.rgb(150, 140, 190), false), lp(-1, -2, 18));
+        pintarModoYNivel();
+    }
+
+    void pintarModoYNivel() {
+        if (btnModoGrupo == null) return;
+        btnModoGrupo.setBackground(grad(modoPareja ? Color.rgb(60, 30, 110) : Color.rgb(150, 60, 220), modoPareja ? Color.rgb(40, 18, 80) : Color.rgb(100, 30, 170), 18));
+        btnModoPareja.setBackground(grad(modoPareja ? Color.rgb(230, 80, 140) : Color.rgb(60, 30, 110), modoPareja ? Color.rgb(180, 40, 100) : Color.rgb(40, 18, 80), 18));
+        int[] colN = {Color.rgb(60, 160, 90), Color.rgb(230, 130, 30), Color.rgb(215, 45, 60)};
+        int[] colO = {Color.rgb(35, 100, 55), Color.rgb(160, 85, 15), Color.rgb(150, 25, 40)};
+        for (int i = 0; i < 3; i++) {
+            if (i == nivel) btnNivel[i].setBackground(grad(colN[i], colO[i], 18));
+            else btnNivel[i].setBackground(grad(Color.rgb(55, 30, 100), Color.rgb(38, 18, 75), 18));
+        }
+    }
+
+    String cargarNombres() {
+        SharedPreferences sp = getSharedPreferences("verdadreto", MODE_PRIVATE);
+        return sp.getString("nombres", "Jugador 1\nJugador 2\nJugador 3\nJugador 4");
+    }
+
+    void guardarNombres(String s) {
+        getSharedPreferences("verdadreto", MODE_PRIVATE).edit().putString("nombres", s).apply();
+                                }

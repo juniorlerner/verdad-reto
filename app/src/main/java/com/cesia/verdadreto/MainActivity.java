@@ -619,4 +619,69 @@ public class MainActivity extends Activity {
             float[] arr = new float[v.size()];
             for (int i = 0; i < arr.length; i++) arr[i] = v.get(i);
             return aBuffer(arr);
+        FloatBuffer construirAnillo(float rIn, float rOut, float y) {
+            int seg = 64;
+            ArrayList<Float> v = new ArrayList<>();
+            for (int s = 0; s < seg; s++) {
+                double a0 = 2 * Math.PI * s / seg, a1 = 2 * Math.PI * (s + 1) / seg;
+                float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0);
+                float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+                agregar(v, rIn * c0, y, rIn * s0, 0, 1, 0);
+                agregar(v, rOut * c0, y, rOut * s0, 0, 1, 0);
+                agregar(v, rOut * c1, y, rOut * s1, 0, 1, 0);
+                agregar(v, rIn * c0, y, rIn * s0, 0, 1, 0);
+                agregar(v, rOut * c1, y, rOut * s1, 0, 1, 0);
+                agregar(v, rIn * c1, y, rIn * s1, 0, 1, 0);
+            }
+            nAnillo = v.size() / 6;
+            float[] arr = new float[v.size()];
+            for (int i = 0; i < arr.length; i++) arr[i] = v.get(i);
+            return aBuffer(arr);
+        }
+
+        void agregar(ArrayList<Float> v, float x, float y, float z, float nx, float ny, float nz) {
+            v.add(x); v.add(y); v.add(z); v.add(nx); v.add(ny); v.add(nz);
+        }
+
+        int compilar(int tipo, String codigo) {
+            int sh = GLES20.glCreateShader(tipo);
+            GLES20.glShaderSource(sh, codigo);
+            GLES20.glCompileShader(sh);
+            return sh;
+        }
+
+        @Override
+        public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+            GLES20.glClearColor(0.05f, 0.02f, 0.10f, 1f);
+            GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+            String vs = "attribute vec4 aPos; attribute vec3 aNor;"
+                + "uniform mat4 uMVP; uniform mat4 uModel;"
+                + "varying vec3 vNor; varying vec3 vPos;"
+                + "void main(){ vec4 wp = uModel * aPos; vPos = wp.xyz;"
+                + " vNor = mat3(uModel) * aNor; gl_Position = uMVP * aPos; }";
+            String fs = "precision mediump float;"
+                + "uniform vec3 uColor; uniform vec3 uLuz; uniform vec3 uOjo; uniform float uEmisivo;"
+                + "varying vec3 vNor; varying vec3 vPos;"
+                + "void main(){ if(uEmisivo > 0.5){ gl_FragColor = vec4(uColor, 1.0); return; }"
+                + " vec3 n = normalize(vNor); vec3 l = normalize(uLuz);"
+                + " float dif = max(dot(n, l), 0.0);"
+                + " vec3 vdir = normalize(uOjo - vPos);"
+                + " vec3 hv = normalize(l + vdir);"
+                + " float esp = pow(max(dot(n, hv), 0.0), 60.0) * 1.1;"
+                + " vec3 col = uColor * (0.30 + 0.85 * dif) + vec3(1.0) * esp;"
+                + " gl_FragColor = vec4(col, 1.0); }";
+            programa = GLES20.glCreateProgram();
+            GLES20.glAttachShader(programa, compilar(GLES20.GL_VERTEX_SHADER, vs));
+            GLES20.glAttachShader(programa, compilar(GLES20.GL_FRAGMENT_SHADER, fs));
+            GLES20.glLinkProgram(programa);
+            hPos = GLES20.glGetAttribLocation(programa, "aPos");
+            hNor = GLES20.glGetAttribLocation(programa, "aNor");
+            hMVP = GLES20.glGetUniformLocation(programa, "uMVP");
+            hModel = GLES20.glGetUniformLocation(programa, "uModel");
+            hColor = GLES20.glGetUniformLocation(programa, "uColor");
+            hLuz = GLES20.glGetUniformLocation(programa, "uLuz");
+            hOjo = GLES20.glGetUniformLocation(programa, "uOjo");
+            hEmisivo = GLES20.glGetUniformLocation(programa, "uEmisivo");
+            tUltimo = System.nanoTime();
+        }
         }

@@ -685,3 +685,65 @@ public class MainActivity extends Activity {
             tUltimo = System.nanoTime();
         }
         }
+
+        @Override
+        public void onSurfaceChanged(GL10 gl, int width, int height) {
+            GLES20.glViewport(0, 0, width, height);
+            float ratio = (float) width / height;
+            Matrix.perspectiveM(mProy, 0, 42, ratio, 0.1f, 40f);
+            Matrix.setLookAtM(mVista, 0, 0, 4.4f, 5.8f, 0, 0, 0, 0f, 1f, 0f);
+        }
+
+        @Override
+        public void onDrawFrame(GL10 gl) {
+            long ahora = System.nanoTime();
+            float dt = (ahora - tUltimo) / 1e9f;
+            tUltimo = ahora;
+            if (girando) {
+                float t = (ahora - tInicio) / 1e9f / durSeg;
+                if (t >= 1f) {
+                    angulo = desde + total;
+                    girando = false;
+                    if (alTerminar != null) alTerminar.run();
+                } else {
+                    float e = 1f - (float) Math.pow(1f - t, 5);
+                    angulo = desde + total * e;
+                }
+            } else {
+                angulo += dt * 12f; // giro lento de espera
+            }
+
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
+            GLES20.glUseProgram(programa);
+            GLES20.glUniform3f(hLuz, 0.4f, 0.85f, 0.55f);
+            GLES20.glUniform3f(hOjo, 0f, 4.4f, 5.8f);
+
+            // mesa
+            Matrix.setIdentityM(mModelo, 0);
+            dibujar(bufMesa, nMesa, 0.12f, 0.08f, 0.20f, 0f);
+            // anillo neon
+            dibujar(bufAnillo, nAnillo, 0.80f, 0.25f, 1.0f, 1f);
+            // botella acostada, girando sobre la mesa
+            Matrix.setIdentityM(mModelo, 0);
+            Matrix.translateM(mModelo, 0, 0, 0.46f, 0);
+            Matrix.rotateM(mModelo, 0, angulo, 0, 1, 0);
+            dibujar(bufBotella, nBotella, 0.05f, 0.52f, 0.16f, 0f);
+        }
+
+        void dibujar(FloatBuffer buf, int n, float r, float g, float b, float emisivo) {
+            Matrix.multiplyMM(mMVP, 0, mProy, 0, mVista, 0);
+            Matrix.multiplyMM(mMVP, 0, mMVP, 0, mModelo, 0);
+            GLES20.glUniformMatrix4fv(hMVP, 1, false, mMVP, 0);
+            GLES20.glUniformMatrix4fv(hModel, 1, false, mModelo, 0);
+            GLES20.glUniform3f(hColor, r, g, b);
+            GLES20.glUniform1f(hEmisivo, emisivo);
+            buf.position(0);
+            GLES20.glVertexAttribPointer(hPos, 3, GLES20.GL_FLOAT, false, 24, buf);
+            GLES20.glEnableVertexAttribArray(hPos);
+            buf.position(3);
+            GLES20.glVertexAttribPointer(hNor, 3, GLES20.GL_FLOAT, false, 24, buf);
+            GLES20.glEnableVertexAttribArray(hNor);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, n);
+        }
+    }
+}

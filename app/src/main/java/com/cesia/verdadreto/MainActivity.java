@@ -530,8 +530,29 @@ public class MainActivity extends Activity {
         btnGirar.setEnabled(false);
         jugadorActual = rnd.nextInt(jugadores.size());
     
-        float
-                                }
+                float destino = (float) anguloJugador(jugadorActual);
+        txtEstado.setText("Girando... 🍾");
+        glView.queueEvent(() -> renderer.girarA(destino));
+    }
+
+    void giroTerminado() {
+        girando = false;
+        btnGirar.setEnabled(true);
+        Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+        if (v != null) v.vibrate(250);
+        actualizarEstado();
+    }
+
+    String elegir(String clave, String[] banco) {
+        HashSet<Integer> u = usados.get(clave);
+        if (u == null) { u = new HashSet<>(); usados.put(clave, u); }
+        if (u.size() >= banco.length) u.clear();
+        int i;
+        do { i = rnd.nextInt(banco.length); } while (u.contains(i));
+        u.add(i);
+        return banco[i];
+    }
+                                
 
     // ==================== BOTELLA 3D (OpenGL ES) ====================
     static class BotellaRenderer implements GLSurfaceView.Renderer {

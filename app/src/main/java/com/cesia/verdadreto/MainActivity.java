@@ -367,13 +367,13 @@ public class MainActivity extends Activity {
 
     String cargarNombres() {
         SharedPreferences sp = getSharedPreferences("verdadreto", MODE_PRIVATE); 
-    }
+    
         return sp.getString("nombres", "Jugador 1\nJugador 2\nJugador 3\nJugador 4");
     }
 
     void guardarNombres(String s) {
         getSharedPreferences("verdadreto", MODE_PRIVATE).edit().putString("nombres", s).apply();
-
+    }
     // ==================== JUEGO ====================
     void iniciarJuego() {
         String crudo = edtJugadores.getText().toString();

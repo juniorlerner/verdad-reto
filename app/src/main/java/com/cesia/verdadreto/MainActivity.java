@@ -721,6 +721,7 @@ public class MainActivity extends Activity {
             float[] arr = new float[v.size()];
             for (int i = 0; i < arr.length; i++) arr[i] = v.get(i);
             return aBuffer(arr);
+        }
         FloatBuffer construirAnillo(float rIn, float rOut, float y) {
             int seg = 64;
             ArrayList<Float> v = new ArrayList<>();
@@ -786,7 +787,7 @@ public class MainActivity extends Activity {
             hEmisivo = GLES20.glGetUniformLocation(programa, "uEmisivo");
             tUltimo = System.nanoTime();
         }
-        }
+        
 
         @Override
         public void onSurfaceChanged(GL10 gl, int width, int height) {
